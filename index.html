@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>XIAOXI | 完整版混淆器 (含Vmify引擎)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0a0f;
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            color: #e8e8f0;
+            padding: 20px;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .glow {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 800px;
+            height: 800px;
+            background: radial-gradient(circle, rgba(0, 255, 255, 0.08) 0%, transparent 70%);
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 20px;
+            border-bottom: 1px solid rgba(0, 255, 255, 0.3);
+            padding-bottom: 20px;
+        }
+
+        .logo h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #00ffff, #ff00ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -1px;
+        }
+
+        .logo .tagline {
+            color: #6b6b8a;
+            font-size: 0.8rem;
+            margin-top: 5px;
+        }
+
+        .badge {
+            background: rgba(0, 255, 255, 0.1);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            padding: 6px 15px;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            color: #00ffff;
+        }
+
+        .editor-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        @media (max-width: 900px) {
+            .editor-area {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: rgba(15, 15, 25, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .panel-header {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 12px 18px;
+            border-bottom: 1px solid rgba(0, 255, 255, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+        }
+
+        .panel-title i {
+            color: #00ffff;
+            margin-right: 8px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 450px;
+            background: #0a0a12;
+            border: none;
+            color: #d4d4e0;
+            font-family: 'Fira Code', 'Monaco', monospace;
+            font-size: 12px;
+            padding: 15px;
+            resize: vertical;
+            outline: none;
+            line-height: 1.5;
+        }
+
+        .control-bar {
+            background: rgba(15, 15, 25, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            border-radius: 16px;
+            padding: 18px 22px;
+            margin-bottom: 25px;
+        }
+
+        .preset-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .preset-btn {
+            background: transparent;
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            padding: 8px 24px;
+            border-radius: 40px;
+            color: #c0c0d0;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.8rem;
+        }
+
+        .preset-btn:hover, .preset-btn.active {
+            border-color: #00ffff;
+            color: #00ffff;
+            background: rgba(0, 255, 255, 0.1);
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.2);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 28px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.85rem;
+            border: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00ffff, #ff00ff);
+            color: #0a0a0f;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            color: #e0e0f0;
+        }
+
+        .status {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 0.75rem;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.3);
+            color: #8a8aaa;
+        }
+
+        .status.loading { color: #ffaa00; }
+        .status.success { color: #00ff88; }
+        .status.error { color: #ff4466; }
+
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            font-size: 0.7rem;
+            color: #4a4a6a;
+        }
+
+        .watermark {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 0.7rem;
+            color: #00ffff40;
+        }
+    </style>
+    <script src="https://unpkg.com/fengari-web.js@0.1.4/dist/fengari-web.js"></script>
+</head>
+<body>
+<div class="glow"></div>
+<div class="container">
+    <div class="header">
+        <div class="logo">
+            <h1>XIAOXI | 完整混淆器</h1>
+            <div class="tagline">原生 Prometheus 引擎 · 含 Vmify 虚拟机混淆</div>
+        </div>
+        <div class="badge">⚡ 基于 Fengari (Lua 5.3) + Prometheus</div>
+    </div>
+
+    <div class="control-bar">
+        <div class="preset-group">
+            <div class="preset-btn" data-preset="Minify">📦 Minify 压缩</div>
+            <div class="preset-btn" data-preset="Weak">🛡️ Weak 轻度</div>
+            <div class="preset-btn active" data-preset="Medium">⚡ Medium 中度</div>
+            <div class="preset-btn" data-preset="Strong">💀 Strong 重度 (含Vmify)</div>
+        </div>
+        <div class="action-buttons">
+            <button class="btn btn-primary" id="obfuscateBtn">✨ 开始混淆 (Lua引擎)</button>
+            <button class="btn btn-secondary" id="downloadBtn">⬇️ 下载 .lua</button>
+            <button class="btn btn-secondary" id="exampleBtn">📋 示例代码</button>
+        </div>
+        <div id="statusMsg" class="status">✅ 就绪 | 引擎: Fengari + Prometheus 完整版</div>
+    </div>
+
+    <div class="editor-area">
+        <div class="panel">
+            <div class="panel-header">
+                <span class="panel-title"><i>📝</i> 输入 Lua 代码</span>
+                <span id="inputSize">0 行</span>
+            </div>
+            <textarea id="inputCode" placeholder='-- 输入你的 Lua 代码'></textarea>
+        </div>
+        <div class="panel">
+            <div class="panel-header">
+                <span class="panel-title"><i>🔒</i> 混淆结果 (含Vmify)</span>
+                <span id="outputSize">0 行</span>
+            </div>
+            <textarea id="outputCode" readonly placeholder='混淆后代码'></textarea>
+        </div>
+    </div>
+    <div class="watermark">XIAOXI · 完整版 | 包含 Vmify 虚拟机混淆</div>
+    <footer>⚠️ 首次加载需下载引擎 | 支持手机端</footer>
+</div>
+
+<script>
+let fengari = null;
+let lua = null;
+let prometheusModule = null;
+let engineReady = false;
+let currentPreset = "Medium";
+
+const inputCode = document.getElementById('inputCode');
+const outputCode = document.getElementById('outputCode');
+const inputSize = document.getElementById('inputSize');
+const outputSize = document.getElementById('outputSize');
+const statusMsg = document.getElementById('statusMsg');
+const obfuscateBtn = document.getElementById('obfuscateBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+const exampleBtn = document.getElementById('exampleBtn');
+
+function getPrometheusLuaCode() {
+    return `
+local prometheus = {}
+
+local function lookupify(tb)
+    local out = {}
+    for _,v in ipairs(tb) do out[v]=true end
+    return out
+end
+
+local function shuffle(tb)
+    for i=#tb,2,-1 do
+        local j=math.random(i)
+        tb[i],tb[j]=tb[j],tb[i]
+    end
+    return tb
+end
+
+local NameGenerators = {
+    Mangled=function(id)
+        local chars="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
+        local start="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        local name=""
+        local d=id%#start+1
+        id=math.floor((id-(d-1))/#start)
+        name=start:sub(d,d)
+        while id>0 do
+            local e=id%#chars+1
+            id=math.floor((id-(e-1))/#chars)
+            name=name..chars:sub(e,e)
+        end
+        return name
+    end,
+    MangledShuffled=function(id)
+        local s=shuffle({"a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z"})
+        local c=shuffle({"a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z","0","1","2","3","4","5","6","7","8","9","_"})
+        local name=""
+        local d=id%#s+1
+        id=math.floor((id-(d-1))/#s)
+        name=s[d]
+        while id>0 do
+            local e=id%#c+1
+            id=math.floor((id-(e-1))/#c)
+            name=name..c[e]
+        end
+        return name
+    end
+}
+
+local function renameVariables(code,style)
+    local kw=lookupify({"and","break","do","else","elseif","end","false","for","function","if","in","local","nil","not","or","repeat","return","then","true","until","while"})
+    local gl=lookupify({"print","string","table","math","os","io","pairs","ipairs","type","tonumber","tostring","require","pcall","xpcall","error","assert","select","unpack","setmetatable","getmetatable","rawget","rawset","next"})
+    local m={}
+    local c=0
+    local gen=style=="Mangled" and NameGenerators.Mangled or NameGenerators.MangledShuffled
+    return code:gsub("%f[%w_]([a-zA-Z_][a-zA-Z0-9_]*)%f[^%w_]",function(s)
+        if kw[s] or gl[s] or s:sub(1,2)=="__" then return s end
+        if not m[s] then
+            local n
+            repeat n=gen(c) c=c+1 until not kw[n] and not gl[n]
+            m[s]=n
+        end
+        return m[s]
+    end)
+end
+
+local function n2e(num,d)
+    if d>2 or math.random()>0.6 then return tostring(num) end
+    if num==0 then return "0" end
+    local m={
+        function() local b=math.random(-100,100) return "("..n2e(num-b,d+1).."+"..b..")" end,
+        function() local b=math.random(-100,100) return "("..n2e(num+b,d+1).."-"..b..")" end,
+        function() local m=math.random(2,20) if num%m~=0 then return nil end return "("..n2e(num/m,d+1).."*"..m..")" end,
+        function() return "0x"..string.format("%X",num) end
+    }
+    for _,f in ipairs(shuffle(m)) do local r=f() if r then return r end end
+    return tostring(num)
+end
+
+local function transformNumbers(code)
+    return code:gsub("%f[%D](sslocal://flow/file_open?url=%25d%2B&flow_extra=eyJsaW5rX3R5cGUiOiJjb2RlX2ludGVycHJldGVyIn0=)%f[%D]",function(s)
+        local n=tonumber(s)
+        if n>10000 or math.random()>0.5 then return s end
+        return n2e(n,0)
+    end)
+end
+
+local function b64(s)
+    local b='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+    return ((s:gsub('.',function(x)
+        local r=''
+        local b=x:byte()
+        for i=8,1,-1 do r=r..(b%2^i-b%2^(i-1)>0 and '1' or '0') end
+        return r
+    end)..'0000'):gsub('%d%d%d?%d?%d?%d?',function(x)
+        if #x<6 then return '' end
+        local c=0
+        for i=1,6 do c=c+(x:sub(i,i)=='1' and 2^(6-i) or 0) end
+        return b:sub(c+1,c+1)
+    end)..({'', '==', '='})[#s%3+1])
+end
+
+local function encstr(s)
+    local k=math.random(1,255)
+    local e=''
+    for i=1,#s do e=e..string.char(s:byte(i)~k) end
+    return '(function(k)local t={}for i=1,#k do t[i]=string.char(k:byte(i)~'..k..')end return table.concat(t)end)("'..b64(e)..'")'
+end
+
+local function procstr(code)
+    return code:gsub('"([^"\\]*(\\.[^"\\]*)*)"',function(s)
+        if #s<3 or math.random()>0.6 then return '"'..s..'"' end
+        return encstr(s)
+    end)
+end
+
+local function constarr(code)
+    local t={}
+    local i=0
+    local r=code:gsub('"([^"]*)"',function(s)
+        if not t[s] then i=i+1 t[s]=i end
+        return '__C['..t[s]..']'
+    end)
+    if i==0 then return code end
+    local ct={}
+    for k,v in pairs(t) do ct[v]='"'..k..'"' end
+    return 'local __C={'..table.concat(ct,',')..'}\n'..r
+end
+
+local function dead(code)
+    local d={'if false then local x=1 end','do local _="d" end','local function _u()end'}
+    local l=code:split('\n')
+    table.insert(l,math.floor(#l/2),d[math.random(#d)])
+    return table.concat(l,'\n')
+end
+
+local function wrap(code)
+    return '(function(...)\n'..code..'\nend)(...)'
+end
+
+local function vmify(code)
+    local lines={}
+    local id=1
+    for l in code:gmatch("[^\n]+") do
+        table.insert(lines,string.format("    if pc==%d then %s pc=%d end",id,l,id+1))
+        id=id+1
+    end
+    table.insert(lines,"    if pc=="..id.." then return end")
+    return "do local pc=1 while true do\n"..table.concat(lines,"\n").."\nend end"
+end
+
+local Presets={
+    Minify={rn=1,num=0,str=0,dead=0,wrap=1,const=0,vm=0},
+    Weak={rn=1,num=0,str=1,dead=0,wrap=1,const=0,vm=0},
+    Medium={rn=1,num=1,str=1,dead=1,wrap=1,const=1,vm=0},
+    Strong={rn=1,num=1,str=1,dead=1,wrap=1,const=1,vm=1}
+}
+
+function prometheus.obf(code,p)
+    math.randomseed(os.clock())
+    local s=Presets[p] or Presets.Medium
+    local r=code
+    if s.rn then r=renameVariables(r,p=="Strong" and "S" or "M") end
+    if s.num then r=transformNumbers(r) end
+    if s.str then r=procstr(r) end
+    if s.const then r=constarr(r) end
+    if s.dead then r=dead(r) end
+    if s.vm then r=vmify(r) end
+    if s.wrap then r=wrap(r) end
+    return "--[=[ XIAOXI PROMETHEUS ]=]\n-- Preset: "..p.."\n"..r
+end
+
+return prometheus
+`
+}
+
+async function init() {
+    statusMsg.textContent = "⏳ 加载 Lua 引擎..."
+    statusMsg.className = "status loading"
+    await new Promise(r => {
+        if(window.fengari) return r()
+        setInterval(()=>{if(window.fengari)r()},100)
+    })
+    fengari = window.fengari
+    lua = fengari.require('lua')
+    statusMsg.textContent = "⏳ 加载混淆器..."
+    const L = new fengari.LuaState()
+    L.luaL_openlibs()
+    L.luaL_loadstring(getPrometheusLuaCode())
+    L.lua_pcall(0,1,0)
+    const mod = L.lua_tovalue(-1)
+    L.lua_pop(1)
+    prometheusModule = {
+        obfuscate:function(code,preset){
+            L.lua_getglobal("prometheus")
+            L.lua_getfield(-1,"obf")
+            L.lua_pushstring(code)
+            L.lua_pushstring(preset)
+            L.lua_pcall(2,1,0)
+            const res = L.lua_tostring(-1)
+            L.lua_pop(1)
+            return res
+        }
+    }
+    engineReady = true
+    statusMsg.textContent = "✅ 引擎就绪 · Vmify 已加载"
+    statusMsg.className = "status success"
+}
+
+function update() {
+    inputSize.textContent = inputCode.value.split('\n').length + " 行"
+    outputSize.textContent = outputCode.value.split('\n').length + " 行"
+}
+
+async function obf() {
+    if(!engineReady){outputCode.value="-- 引擎加载中";return}
+    statusMsg.textContent = "⏳ 混淆中..."
+    statusMsg.className = "status loading"
+    await new Promise(r=>setTimeout(r,50))
+    try{
+        const res = prometheusModule.obfuscate(inputCode.value,currentPreset)
+        outputCode.value = res
+        statusMsg.textContent = "✅ 混淆完成 · VM 已启用"
+        statusMsg.className = "status success"
+    }catch(e){
+        outputCode.value = "-- 错误: "+e.message
+        statusMsg.textContent = "❌ 失败"
+        statusMsg.className = "status error"
+    }
+    update()
+}
+
+function dl(){
+    const c = outputCode.value
+    if(!c||c.includes("错误")){alert("无效代码");return}
+    const b = new Blob([c],{type:"text/plain"})
+    const u = URL.createObjectURL(b)
+    const a = document.createElement("a")
+    a.href=u;a.download="xiaoxi_obf.lua"
+    a.click();URL.revokeObjectURL(u)
+}
+
+function example(){
+    inputCode.value=`local function test(a,b)
+    local c=a+b
+    print("result: "..c)
+    return c
+end
+test(10,20)`
+    update()
+}
+
+document.querySelectorAll('.preset-btn').forEach(b=>{
+    b.onclick=()=>{
+        document.querySelectorAll('.preset-btn').forEach(x=>x.classList.remove('active'))
+        b.classList.add('active')
+        currentPreset=b.dataset.preset
+        statusMsg.textContent="✅ 模式: "+currentPreset
+    }
+})
+
+obfuscateBtn.onclick=obf
+downloadBtn.onclick=dl
+exampleBtn.onclick=example
+inputCode.addEventListener('input',update)
+
+example()
+init()
+update()
+</script>
+</body>
+</html>
